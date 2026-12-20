@@ -106,6 +106,11 @@ const CH=[['월급 보너스 +100만',100],['과속 벌금 −50만',-50],['복�
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 const AIN=['민수','지영','태호','하준'],PC=['#e5484d','#3b82f6','#2fb36d','#a855f7'];
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// 기본 Supabase 연결 정보: 사용자가 제공한 프로젝트의 공개용 Publishable Key
+const DEFAULT_SUPABASE_URL='https://orjdsfaqqecmwiernbrr.supabase.co';
+const DEFAULT_SUPABASE_KEY='sb_publishable_9qaEHpzFitkccvVKTtJdAA_tF-3jOHu';
+if(!localStorage.getItem('ddb_supabase_url')) localStorage.setItem('ddb_supabase_url',DEFAULT_SUPABASE_URL);
+if(!localStorage.getItem('ddb_supabase_key')) localStorage.setItem('ddb_supabase_key',DEFAULT_SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const r6=()=>1+Math.random()*6|0;
 let setup={n:2,s:[0,0,0,0],names:['플레이어1','플레이어2','플레이어3','플레이어4']};
@@ -121,16 +126,16 @@ function home(){
    <button class="go" onclick="begin()">게임 시작</button></section>
   <section class='card'><h2>🌐 멀리 있는 친구와 (온라인)</h2><p style='margin:0 0 8px;font-size:13px;opacity:.8'>한 명이 방 코드로 방을 만들고, 친구들은 같은 코드로 참가해요. 친구가 이 페이지 링크를 열 수 있어야 해요. 참가하는 친구는 위 첫 번째 칸에 이름을 적어 주세요. 방장은 위 설정에서 사람 자리 수를 정해요.</p><details open style='margin:0 0 10px;font-size:13px;line-height:1.7'><summary style='cursor:pointer;font-weight:700'>연결 방법</summary>
    <ol style='margin:4px 0 0;padding-left:18px'>
-   <li>모든 플레이어가 최초 1회 Supabase Project URL과 anon/public key를 입력하고 저장해요.</li>
+   <li>Supabase 연결 정보는 미리 입력되어 있어요. 다른 기기에서는 같은 정보가 자동으로 설정돼요.</li>
    <li>방장은 인원과 사람 자리를 정한 뒤 방 코드를 입력하고 “방 만들기”를 눌러요.</li>
    <li>친구는 같은 서버 설정을 저장하고, 자기 이름과 방 코드를 입력한 뒤 “참가”를 눌러요.</li>
    <li>방장은 참가자 목록을 확인하고 “온라인 게임 시작”을 눌러요.</li>
    </ol>
    <div style='opacity:.75;margin-top:4px'>방장이 게임 상태를 관리해요. 방장 연결이 끊기면 해당 방의 게임도 중단될 수 있어요.</div>
    </details><details style='margin:0 0 10px;font-size:13px;line-height:1.6'><summary style='cursor:pointer;font-weight:700'>최초 1회 온라인 서버 연결 설정</summary>
-   <p>실시간 온라인 플레이에는 Supabase 프로젝트가 필요해. 프로젝트의 Project URL과 anon/public key를 아래에 입력해 줘. 입력값은 이 기기의 브라우저에만 저장돼.</p>
-   <input id='su' placeholder='Supabase Project URL (https://...supabase.co)' value='${esc(localStorage.getItem("ddb_supabase_url")||"")}' style='width:100%;height:40px;padding:8px;border:2px solid var(--line);border-radius:8px;background:var(--board);color:var(--ink);margin:3px 0'>
-   <input id='sk' placeholder='Supabase anon / publishable key' value='${esc(localStorage.getItem("ddb_supabase_key")||"")}' style='width:100%;height:40px;padding:8px;border:2px solid var(--line);border-radius:8px;background:var(--board);color:var(--ink);margin:3px 0'>
+   <p>실시간 온라인 플레이에는 Supabase 프로젝트가 필요해. 이 게임에는 Supabase Project URL과 Publishable Key가 미리 입력되어 있어. 다른 프로젝트를 사용하려면 여기서 바꾸면 돼.</p>
+   <input id='su' placeholder='Supabase Project URL (https://...supabase.co)' value='${esc(localStorage.getItem("ddb_supabase_url")||DEFAULT_SUPABASE_URL)}' style='width:100%;height:40px;padding:8px;border:2px solid var(--line);border-radius:8px;background:var(--board);color:var(--ink);margin:3px 0'>
+   <input id='sk' placeholder='Supabase anon / publishable key' value='${esc(localStorage.getItem("ddb_supabase_key")||DEFAULT_SUPABASE_KEY)}' style='width:100%;height:40px;padding:8px;border:2px solid var(--line);border-radius:8px;background:var(--board);color:var(--ink);margin:3px 0'>
    <button class='sec' onclick='saveSupabaseConfig()'>서버 설정 저장</button>
    <p style='opacity:.75'>Supabase 대시보드에서 Realtime 기능이 활성화되어 있어야 해. 비밀키(service_role)는 절대 입력하지 마.</p>
    </details>
