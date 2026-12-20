@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>도시 대부호 – 친구와 함께하는 보드게임</title>
+<meta name="claude:search" content="한국 도시 이름으로 만든 모노폴리 보드게임입니다. 2~4명이 한 기기에서 돌아가며 하거나 컴퓨터(AI)와 섞어서 할 수 있고, 홈 화면에 게임 방법이 있습니다. 땅을 사고 통행료를 받아 마지막까지 살아남으면 이기며, 집·호텔 건설, 거래, 경매 규칙이 있고, 방 코드로 멀리 있는 친구와 온라인으로도 할 수 있습니다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap">
+<style>
+:root{--t1:#1a6b5c;--t2:#0b2f33;--board:#dfe9df;--cell:#fbfcf7;--line:#a9bcae;--ink:#17302c;--c1:#16595a;--c2:#0a2b30;--gold:#f0bd4f;--btn:#f0b23a;--btnk:#2b1c00;--hk:#f6f1de;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--t1:#0f3a38;--t2:#050f11;--board:#16282a;--cell:#213634;--line:#3a524e;--ink:#e6f1ec;--c1:#0e3b3b;--c2:#061b1f}}
+:root[data-theme="dark"]{--t1:#0f3a38;--t2:#050f11;--board:#16282a;--cell:#213634;--line:#3a524e;--ink:#e6f1ec;--c1:#0e3b3b;--c2:#061b1f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100%;color:var(--hk);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:radial-gradient(ellipse at 50% -10%,var(--t1),var(--t2) 70%) fixed}
+h1,h2,h3,.logo,.nm,.msg{font-family:"Jua","Noto Sans KR","Apple SD Gothic Neo",sans-serif;font-weight:400}
+button{font:inherit;font-weight:700;padding:9px 18px;border:0;border-radius:10px;background:var(--btn);color:var(--btnk);cursor:pointer;box-shadow:0 3px 0 #a56d0f;transition:transform .1s}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #a56d0f}
+button.sec{background:var(--cell);color:var(--ink);box-shadow:0 3px 0 var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.pawn,.tkn{display:inline-grid;place-items:center;border-radius:50%;color:#fff;font-weight:700;border:2px solid #fff;box-shadow:0 2px 4px #0007}
+.pawn{width:28px;height:28px;font-size:13px;flex:none}
+/* home */
+.home{max-width:560px;margin:0 auto;padding:22px 14px 40px;display:flex;flex-direction:column;gap:16px}
+.hero{text-align:center;padding:10px 0 4px}
+.hero h1{margin:0;font-size:clamp(46px,15vw,76px);color:var(--gold);text-shadow:0 4px 0 #8a5a08,0 10px 24px #0008;letter-spacing:.04em}
+.hero .dc{font-size:34px;letter-spacing:8px}
+.hero p{margin:6px 0 0;opacity:.85}
+.card{background:var(--cell);color:var(--ink);border-radius:16px;padding:16px;box-shadow:0 10px 30px #0006,inset 0 0 0 2px var(--line)}
+.card h2{margin:0 0 10px;font-size:22px}
+.card h3{margin:14px 0 4px;font-size:17px}
+.card ol,.card ul{margin:0;padding-left:20px;line-height:1.65}
+.seg{display:flex;gap:8px;margin-bottom:12px}
+.seg button{flex:1;background:var(--board);color:var(--ink);box-shadow:0 3px 0 var(--line)}
+.seg button.on{background:var(--btn);color:var(--btnk);box-shadow:0 3px 0 #a56d0f}
+.slot{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.slot input,.slot .ai{flex:1;min-width:0;height:40px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--board);color:var(--ink);font:inherit;display:flex;align-items:center}
+.slot .tg{width:92px;padding:9px 4px;background:var(--board);color:var(--ink);box-shadow:0 3px 0 var(--line)}
+.go{width:100%;margin-top:8px;font-size:20px;padding:13px;font-family:"Jua",sans-serif;font-weight:400}
+/* game */
+.wrap{position:relative;width:min(calc(100vw - 10px),620px);margin:5px auto}
+#board{width:100%;aspect-ratio:1;display:grid;grid-template:repeat(11,1fr)/repeat(11,1fr);gap:2px;padding:4px;background:var(--board);border:4px solid var(--gold);border-radius:14px;box-shadow:0 14px 40px #000a}
+.cell{position:relative;background:var(--cell);color:var(--ink);border-radius:4px;display:flex;flex-direction:column;align-items:center;overflow:hidden;min-width:0;font-size:clamp(6px,1.7vw,10px);line-height:1.15;text-align:center}
+.band{width:100%;height:26%;flex:none;background-image:linear-gradient(180deg,#fff5,#0002)}
+.nm{margin-top:2px;font-size:clamp(7px,2vw,11.5px);word-break:keep-all}
+.pr{opacity:.7;font-weight:700}
+.ic{font-size:clamp(11px,3.3vw,20px);line-height:1}
+.cor{background:linear-gradient(135deg,var(--cell),var(--board))}
+.tk{position:absolute;bottom:1px;left:0;right:0;display:flex;justify-content:center;flex-wrap:wrap;gap:1px}
+.tkn{width:clamp(12px,3.4vw,20px);height:clamp(12px,3.4vw,20px);font-size:clamp(7px,1.9vw,11px)}
+.tkn.hop{animation:hop .7s ease-in-out infinite}
+@keyframes hop{50%{transform:translateY(-4px)}}
+#ctr{grid-area:2/2/11/11;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:5px;overflow:hidden;color:var(--hk);font-size:clamp(9px,2.5vw,13px);background:repeating-linear-gradient(45deg,#ffffff07 0 8px,transparent 8px 16px),linear-gradient(160deg,var(--c1),var(--c2));box-shadow:inset 0 0 0 2px #f0bd4f66}
+.top{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:clamp(16px,4.8vw,26px);color:var(--gold)}
+.top button{padding:3px 9px;font-size:11px;background:#ffffff1f;color:var(--hk);box-shadow:none}
+.pl{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.pi{display:flex;align-items:center;gap:5px;padding:3px 6px;border-radius:8px;background:#0004;min-width:0}
+.pi .pawn{width:1.9em;height:1.9em;font-size:.85em}
+.pi b{font-size:.95em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pi span{margin-left:auto;font-weight:700;color:var(--gold);white-space:nowrap}
+.pi.cur{background:#f0bd4f33;box-shadow:0 0 0 2px var(--gold)}
+.pi.out{opacity:.35}
+.msg{text-align:center;font-size:clamp(12px,3.6vw,18px);min-height:1.3em}
+.mid{display:flex;justify-content:center;align-items:center;min-height:clamp(34px,10vw,54px)}
+#dice{display:flex;gap:12px}
+.die{width:clamp(32px,9.5vw,50px);aspect-ratio:1;background:#fff;border-radius:22%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14%;box-shadow:0 4px 0 #b9b9b9,0 8px 12px #0006}
+.die i{border-radius:50%}
+.die i.on{background:#1b2b28}
+.deed{background:var(--cell);color:var(--ink);border-radius:8px;overflow:hidden;width:70%;text-align:center;box-shadow:0 4px 10px #0006}
+.deed .dband{height:12px}
+.deed b{display:block;font-family:"Jua",sans-serif;font-weight:400;font-size:1.5em;padding-top:2px}
+.deed span{display:block;padding:0 6px 5px;font-size:.9em}
+#act{display:flex;gap:6px;justify-content:center;min-height:32px}
+#act button{padding:6px 12px}
+#log{flex:1;min-height:0;overflow:hidden;font-size:.9em;opacity:.8;padding:0 4px}
+#log p{margin:0 0 1px}
+.ov{position:absolute;inset:0;background:#000b;display:grid;place-items:center;border-radius:14px;z-index:5}
+.win{background:var(--cell);color:var(--ink);padding:22px 26px;border-radius:18px;text-align:center;box-shadow:0 0 0 4px var(--gold)}
+.win div{font-size:54px}
+.win h2{margin:4px 0 14px;font-size:26px}
+.win button{margin:0 4px}
+.hp{position:absolute;inset:0;z-index:6;background:#000c;display:grid;place-items:center;border-radius:14px;padding:8px}
+.hpc{background:var(--cell);color:var(--ink);border-radius:16px;padding:14px 16px;max-height:100%;overflow:auto;width:100%;box-shadow:0 0 0 3px var(--gold);font-size:clamp(12px,3.3vw,15px);line-height:1.55}
+.hpc h2{margin:0 0 6px;font-size:22px}
+.hpc h3{margin:12px 0 2px;font-size:16px}
+.hpc ul{margin:0;padding-left:18px}
+.hpc button{display:block;margin:12px auto 0}
+.bd{position:absolute;top:2px;left:0;right:0;display:flex;justify-content:center;gap:1px}.bd i{width:clamp(4px,1.4vw,8px);height:clamp(4px,1.4vw,8px);background:#2fb36d;border:1px solid #0008}.bd i.H{width:clamp(10px,2.8vw,16px);background:#e5484d}
+.hpc .rw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:3px 0}.hpc .rw button{margin:0;padding:5px 11px}.hpc input[type=number]{padding:4px;border-radius:6px;border:2px solid var(--line);background:var(--board);color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.tkn.hop{animation:none}button{transition:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const C={br:'#8b5a2b',lb:'#7cc8ef',pk:'#e75480',or:'#f39c12',rd:'#d63a2f',yl:'#f1c40f',gr:'#27ae60',bl:'#2c3e9e'};
+const S=[['출발','g'],['부산','p',60,2,'br'],['찬스','c'],['대구','p',60,4,'br'],['소득세','t',200],['서울역','r',200],['인천','p',100,6,'lb'],['찬스','c'],['수원','p',100,6,'lb'],['성남','p',120,8,'lb'],
+['감옥','j'],['대전','p',140,10,'pk'],['전력공사','u',150],['광주','p',140,10,'pk'],['울산','p',160,12,'pk'],['용산역','r',200],['청주','p',180,14,'or'],['찬스','c'],['전주','p',180,14,'or'],['천안','p',200,16,'or'],
+['무료주차','f'],['포항','p',220,18,'rd'],['찬스','c'],['창원','p',220,18,'rd'],['제주','p',240,20,'rd'],['대전역','r',200],['춘천','p',260,22,'yl'],['강릉','p',260,22,'yl'],['수도공사','u',150],['속초','p',280,24,'yl'],
+['감옥행','h'],['경주','p',300,26,'gr'],['여수','p',300,26,'gr'],['찬스','c'],['목포','p',320,28,'gr'],['부산역','r',200],['찬스','c'],['판교','p',350,35,'bl'],['사치세','t',100],['강남','p',400,50,'bl']];
+const IC={g:'🏁',c:'❓',t:'💸',r:'🚆',u:'💡',j:'🔒',f:'🅿️',h:'👮'};
+const CH=[['월급 보너스 +100만',100],['과속 벌금 −50만',-50],['복권 당첨 +150만',150],['병원비 −80만',-80],['감옥으로 이동!','j'],['출발점으로 이동 (+200만)','g']];
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const AIN=['민수','지영','태호','하준'],PC=['#e5484d','#3b82f6','#2fb36d','#a855f7'];
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+const r6=()=>1+Math.random()*6|0;
+let setup={n:2,s:[0,0,0,0],names:['플레이어1','플레이어2','플레이어3','플레이어4']};
+let P=null,own,cur,st,over,L,dice=[1,1],hp=0,bl=[],au=null,dg=null;
+function home(){
+  P=null;
+  $('app').innerHTML=`<div class="home">
+  <header class="hero"><div class="dc">🎲🏠🎲</div><h1>도시 대부호</h1><p>도시를 사고, 통행료를 받고, 끝까지 살아남으세요</p></header>
+  <section class="card"><h2>게임 설정</h2>
+   <div class="seg">${[2,3,4].map(k=>`<button class="${setup.n===k?'on':''}" onclick="setN(${k})">${k}명</button>`).join('')}</div>
+   ${[...Array(setup.n)].map((_,k)=>`<div class="slot"><i class="pawn" style="background:${PC[k]}">${k+1}</i>${setup.s[k]?`<span class="ai">${AIN[k]} (컴퓨터)</span>`:`<input value="${esc(setup.names[k])}" maxlength="8" oninput="setup.names[${k}]=this.value" aria-label="플레이어 ${k+1} 이름">`}<button class="tg" onclick="tg(${k})">${setup.s[k]?'🤖 AI':'🙂 사람'}</button></div>`).join('')}
+   <p style="margin:6px 0 0;font-size:13px;opacity:.75">한 기기를 돌려 가며 플레이해요. 오른쪽 버튼으로 사람과 AI를 바꿀 수 있어요.</p>
+   <button class="go" onclick="begin()">게임 시작</button></section>
+  <section class='card'><h2>🌐 멀리 있는 친구와 (온라인)</h2><p style='margin:0 0 8px;font-size:13px;opacity:.8'>한 명이 방 코드로 방을 만들고, 친구들은 같은 코드로 참가해요. 친구가 이 페이지 링크를 열 수 있어야 해요. 참가하는 친구는 위 첫 번째 칸에 이름을 적어 주세요. 방장은 위 설정에서 사람 자리 수를 정해요.</p><details open style='margin:0 0 10px;font-size:13px;line-height:1.7'><summary style='cursor:pointer;font-weight:700'>연결 방법</summary>
+   <ol style='margin:4px 0 0;padding-left:18px'>
+   <li>모든 플레이어가 최초 1회 Supabase Project URL과 anon/public key를 입력하고 저장해요.</li>
+   <li>방장은 인원과 사람 자리를 정한 뒤 방 코드를 입력하고 “방 만들기”를 눌러요.</li>
+   <li>친구는 같은 서버 설정을 저장하고, 자기 이름과 방 코드를 입력한 뒤 “참가”를 눌러요.</li>
+   <li>방장은 참가자 목록을 확인하고 “온라인 게임 시작”을 눌러요.</li>
+   </ol>
+   <div style='opacity:.75;margin-top:4px'>방장이 게임 상태를 관리해요. 방장 연결이 끊기면 해당 방의 게임도 중단될 수 있어요.</div>
+   </details><details style='margin:0 0 10px;font-size:13px;line-height:1.6'><summary style='cursor:pointer;font-weight:700'>최초 1회 온라인 서버 연결 설정</summary>
+   <p>실시간 온라인 플레이에는 Supabase 프로젝트가 필요해. 프로젝트의 Project URL과 anon/public key를 아래에 입력해 줘. 입력값은 이 기기의 브라우저에만 저장돼.</p>
+   <input id='su' placeholder='Supabase Project URL (https://...supabase.co)' value='${esc(localStorage.getItem("ddb_supabase_url")||"")}' style='width:100%;height:40px;padding:8px;border:2px solid var(--line);border-radius:8px;background:var(--board);color:var(--ink);margin:3px 0'>
+   <input id='sk' placeholder='Supabase anon / publishable key' value='${esc(localStorage.getItem("ddb_supabase_key")||"")}' style='width:100%;height:40px;padding:8px;border:2px solid var(--line);border-radius:8px;background:var(--board);color:var(--ink);margin:3px 0'>
+   <button class='sec' onclick='saveSupabaseConfig()'>서버 설정 저장</button>
+   <p style='opacity:.75'>Supabase 대시보드에서 Realtime 기능이 활성화되어 있어야 해. 비밀키(service_role)는 절대 입력하지 마.</p>
+   </details>
+   <div class='slot'><input id='rc' placeholder='방 코드 (영문·숫자)' maxlength='12' value='${esc(NET.code||'')}' aria-label='방 코드'><button class='tg' onclick='net(1)'>방 만들기</button><button class='tg' onclick='net(0)'>참가</button></div><div id='ns' style='font-size:14px;line-height:1.6'>${nsHtml()}</div><div id='pp'>${NET.ppH||''}</div></section>
+  <section class="card"><h2>게임 방법</h2>
+   <ol><li>내 차례에 🎲 주사위를 굴려 나온 수만큼 이동해요.</li><li>주인 없는 땅에 서면 돈을 내고 살 수 있어요.</li><li>다른 사람 땅에 서면 그 사람에게 통행료를 내요.</li><li>돈이 0 아래로 내려가면 파산이에요. 마지막까지 남은 사람이 우승!</li></ol>
+   <h3>알아두면 좋은 규칙</h3>
+   <ul><li>시작 자금은 1500만, 출발 칸을 지날 때마다 +200만</li><li>같은 색 도시를 모두 가지면 통행료 2배</li><li>역 🚆은 가진 역 수 × 25만, 공사 💡는 주사위 눈 × 4만</li><li>찬스 ❓에서는 상금이나 벌금, 감옥행이 나와요</li><li>감옥 🔒에 가면 두 턴 동안 쉬어요</li><li>아무도 안 산 땅은 경매로 넘어가요</li><li>같은 색을 모으면 🏗️ 집(4채)·호텔을 짓고, 🤝 다른 사람과 땅을 거래할 수 있어요 (내 차례 시작에만)</li></ul></section></div>`;
+}
+function setN(k){setup.n=k;home()}
+function tg(k){setup.s[k]=setup.s[k]?0:1;home()}
+function begin(){
+  P=[...Array(setup.n)].map((_,k)=>({n:setup.s[k]?AIN[k]:(setup.names[k].trim()||'플레이어'+(k+1)),c:PC[k],ai:setup.s[k],m:1500,pos:0,jail:0,out:0}));
+  hp=0;bl=Array(40).fill(0);au=dg=null;own=Array(40).fill(-1);cur=0;st=0;over=0;dice=[1,1];L=[`${P[0].n}님부터 시작해요!`];turn();
+}
+function log(t){L.push(t);if(L.length>40)L.shift()}
+function turn(){if(P[cur].ai)aib();render();if(!over&&P[cur].ai)setTimeout(roll,900)}
+function dh(){return dice.map(d=>`<div class="die">${[...Array(9)].map((_,j)=>`<i${PIPS[d].includes(j)?' class="on"':''}></i>`).join('')}</div>`).join('')}
+function roll(){
+  if(st!==0||over)return;st=1;const p=P[cur];render();let t=0;
+  const iv=setInterval(()=>{dice=[r6(),r6()];$('dice').innerHTML=dh();
+    if(++t>=8){clearInterval(iv);const n=dice[0]+dice[1];log(`${p.n}: 주사위 ${dice[0]}+${dice[1]} = ${n}`);
+      if(p.jail>0){p.jail--;log(`${p.n}님은 감옥에서 쉬는 중`);return done()}
+      mv(n)}},70);
+}
+function mv(n){
+  const p=P[cur];let k=0;
+  (function s(){p.pos=(p.pos+1)%40;if(p.pos===0){p.m+=200;log(`${p.n} 출발점 통과 +200만`)}render();
+    if(++k<n)setTimeout(s,170);else setTimeout(()=>land(n),220)})();
+}
+function rent(i,n){
+  const s=S[i],o=own[i];
+  if(s[1]==='p'){const b=bl[i];return b?s[3]*M[b]:s[3]*(mono(i)?2:1)}
+  if(s[1]==='r')return 25*S.filter((x,j)=>x[1]==='r'&&own[j]===o).length;
+  return n*4;
+}
+function jail(p){p.pos=10;p.jail=2;log(`${p.n} 감옥행!`)}
+function land(n){
+  const p=P[cur],i=p.pos,s=S[i],t=s[1];
+  if(t==='p'||t==='r'||t==='u'){
+    if(own[i]<0){
+      if(p.ai){if(p.m>=s[2]+150){buy();return done()}log(`${p.n}님은 사지 않았어요`);return auc(i)}
+      st=2;log(`${p.n}님, ${s[0]}을(를) 살까요?`);return render();
+    }else if(own[i]!==cur){const r=rent(i,n);p.m-=r;P[own[i]].m+=r;log(`${p.n} → ${P[own[i]].n}에게 통행료 ${r}만`)}
+  }else if(t==='t'){p.m-=s[2];log(`${p.n} ${s[0]} −${s[2]}만`)}
+  else if(t==='c'){const k=CH[Math.random()*CH.length|0];log(`❓ ${p.n}: ${k[0]}`);if(k[1]==='j')jail(p);else if(k[1]==='g'){p.m+=200;p.pos=0}else p.m+=k[1]}
+  else if(t==='h')jail(p);
+  done();
+}
+function buy(){const p=P[cur],s=S[p.pos];p.m-=s[2];own[p.pos]=cur;log(`${p.n}이(가) ${s[0]} 구입 (−${s[2]}만)`)}
+function hb(y){if(st!==2)return;if(y){buy();done()}else auc(P[cur].pos)}
+function done(){
+  st=3;const p=P[cur];
+  if(p.m<0){p.out=1;own.forEach((o,j)=>{if(o===cur){own[j]=-1;bl[j]=0}});log(`💥 ${p.n} 파산!`)}
+  render();
+  setTimeout(()=>{
+    const alive=P.filter(x=>!x.out);
+    if(alive.length<=1){over=1;log(`🏆 ${alive[0]?alive[0].n:''} 승리!`);return render()}
+    do{cur=(cur+1)%P.length}while(P[cur].out);
+    st=0;turn();
+  },900);
+}
+function tgh(){hp=hp?0:1;render()}
+function helpHtml(){
+  return `<div class="hp"><div class="hpc"><h2>❓ 칸 설명</h2>
+  <h3>❓ 찬스 칸</h3><ul>${CH.map(c=>`<li>${c[0]}</li>`).join('')}</ul><p style="margin:2px 0 0">서 있는 순간 카드 한 장이 무작위로 정해져요.</p>
+  <h3>🔒 감옥 · 👮 감옥행</h3><ul><li>감옥행 칸이나 찬스 카드로 감옥에 가면 두 턴 동안 쉬어요.</li><li>쉬는 동안에도 내 땅의 통행료는 받을 수 있어요.</li></ul>
+  <h3>🏁 출발</h3><ul><li>출발 칸을 지날 때마다 +200만이에요.</li></ul>
+  <h3>💸 세금</h3><ul><li>소득세 200만, 사치세 100만을 내요.</li></ul>
+  <h3>🚆 역 · 💡 공사</h3><ul><li>역 통행료는 가진 역 수 × 25만이에요.</li><li>공사 통행료는 주사위 눈의 합 × 4만이에요.</li></ul>
+  <h3>🏙️ 도시 통행료</h3><ul><li>칸에 적힌 숫자는 가격(만)이고, 통행료는 가격에 따라 올라가요.</li><li>같은 색 도시를 모두 가지면 통행료가 2배예요.</li></ul>
+  <h3>🅿️ 무료주차</h3><ul><li>아무 일도 일어나지 않고 쉬어 가요.</li></ul>
+  <button onclick="tgh()">닫기</button></div></div>`;
+}
+function render(){
+  if(!P)return;
+  let h='';
+  S.forEach((s,i)=>{
+    const r=i<=10?10:i<=20?10-(i-10):i<=30?0:i-30;
+    const c=i<=10?10-i:i<=20?0:i<=30?i-20:10;
+    const t=s[1],o=own[i],cor=i%10===0;
+    const sty=`grid-area:${r+1}/${c+1}`+(o>=0?`;box-shadow:inset 0 0 0 3px ${P[o].c};background:color-mix(in srgb,${P[o].c} 18%,var(--cell))`:'');
+    h+=`<div class="cell${cor?' cor':''}" style="${sty}">`;
+    if(t==='p')h+=`<div class="band" style="background-color:${C[s[4]]}"></div>`;
+    h+=`<div class="nm">${s[0]}</div>`;
+    if(IC[t])h+=`<div class="ic">${IC[t]}</div>`;
+    if(s[2])h+=`<div class="pr">${s[2]}</div>`;
+    if(bl[i])h+=`<div class='bd'>${bl[i]>4?`<i class='H'></i>`:'<i></i>'.repeat(bl[i])}</div>`;h+=`<div class="tk">${P.map((p,k)=>!p.out&&p.pos===i?`<i class="tkn${k===cur&&!over?' hop':''}" style="background:${p.c}">${k+1}</i>`:'').join('')}</div></div>`;
+  });
+  const p=P[cur],s=S[p.pos];
+  let mid=`<div id="dice">${dh()}</div>`;
+  if(st===2){const col=C[s[4]]||'#5b6b67';mid=`<div class="deed"><div class="dband" style="background:${col}"></div><b>${s[0]}</b><span>가격 ${s[2]}만 · 통행료 ${s[1]==='p'?s[3]+'만':s[1]==='r'?'25만×보유 역':'주사위×4만'}</span></div>`}
+  let act=`<span>${p.n}님 차례…</span>`;if(st===5&&au)({mid,act}=aview());
+  if(!over&&!p.ai&&mine(cur)){
+    if(st===0)act=`<button onclick="roll()">🎲 굴리기</button><button class='sec' onclick='dlg(1)' aria-label='건설'>🏗️</button><button class='sec' onclick='dlg(2)' aria-label='거래'>🤝</button>`;
+    else if(st===2)act=`<button onclick="hb(1)" ${p.m<s[2]?'disabled':''}>구입 ${s[2]}만</button><button class="sec" onclick="hb(0)">넘기기</button>`;
+  }
+  const ov=over?`<div class="ov"><div class="win"><div>🏆</div><h2>${esc(L[L.length-1].replace('🏆 ',''))}</h2><button onclick="begin()">다시 하기</button><button class="sec" onclick="home()">홈으로</button></div></div>`:'';
+  h+=`<div id="ctr"><div class="top"><span class="logo">도시 대부호</span><span><button onclick="tgh()" aria-label="칸 설명 보기">?</button> <button onclick="home()">홈</button></span></div>
+  <div class="pl">${P.map((q,k)=>`<div class="pi${k===cur&&!over?' cur':''}${q.out?' out':''}"><i class="pawn" style="background:${q.c}">${k+1}</i><b>${esc(q.n)}</b><span>${q.out?'파산':q.m+'만'}</span></div>`).join('')}</div>
+  <div class="msg">${esc(L[L.length-1])}</div><div class="mid">${mid}</div><div id="act">${act}</div>
+  <div id="log">${L.slice(-4,-1).reverse().map(x=>`<p>${esc(x)}</p>`).join('')}</div></div>`;
+  $('app').innerHTML=`<div class="wrap"><div id="board">${h}</div>${ov}${hp?helpHtml():''}${dg&&mine(cur)?dgHtml():''}${tpHtml()}</div>`;
+}
+const M=[0,4,10,20,30,40],HC={br:50,lb:50,pk:100,or:100,rd:150,yl:150,gr:200,bl:200},ix=S.map((x,j)=>j);
+const grp=i=>ix.filter(j=>S[j][4]===S[i][4]),mono=i=>grp(i).every(j=>own[j]===own[i]);
+const canB=i=>S[i][1]==='p'&&own[i]>=0&&mono(i)&&bl[i]<5&&grp(i).every(j=>bl[j]>=bl[i])&&P[own[i]].m>=HC[S[i][4]];
+const tr=j=>grp(j).every(k=>!bl[k]);
+function build(i){const p=P[own[i]];p.m-=HC[S[i][4]];bl[i]++;log(`${p.n} ${S[i][0]} ${bl[i]>4?'호텔':'집 '+bl[i]+'채'} 건설`)}
+function bb(j){if(canB(j))build(j);render()}
+function aib(){const p=P[cur];for(let n=0;n<8;n++){const c=ix.filter(j=>own[j]===cur&&canB(j)&&p.m>=HC[S[j][4]]+300);if(!c.length)break;build(c[0])}}
+function auc(i){const o=[];for(let k=1;k<=P.length;k++){const q=(cur+k)%P.length;if(!P[q].out)o.push(q)}au={i,bid:0,hi:-1,o,t:0};st=5;log(`📢 ${S[i][0]} 경매 시작!`);aStep()}
+function aStep(){const a=au;if(!a.o.length||(a.o.length===1&&a.hi===a.o[0]))return aEnd();const k=a.o[a.t%a.o.length],p=P[k];render();
+ if(p.ai)setTimeout(()=>{const mx=Math.min(p.m-50,S[a.i][2]*.9|0);mx>=a.bid+10&&k!==a.hi?ab(10+(Math.random()*2|0)*10):ap()},700)}
+function ab(x){const a=au,k=a.o[a.t%a.o.length];a.bid+=x;a.hi=k;a.t++;log(`${P[k].n} ${a.bid}만 입찰`);aStep()}
+function ap(){const a=au,n=a.t%a.o.length,k=a.o[n];a.o.splice(n,1);a.t=n;log(`${P[k].n} 포기`);aStep()}
+function aEnd(){const a=au,w=a.hi;au=null;if(w>=0){P[w].m-=a.bid;own[a.i]=w;log(`🔨 ${P[w].n}님이 ${S[a.i][0]} 낙찰 (${a.bid}만)`)}else log('아무도 사지 않았어요');done()}
+function aview(){const a=au,q=P[a.o[a.t%a.o.length]],s=S[a.i];
+ const mid=`<div class='deed'><div class='dband' style='background:${C[s[4]]||'#5b6b67'}'></div><b>📢 ${s[0]} 경매</b><span>현재가 ${a.bid}만${a.hi>=0?' · '+esc(P[a.hi].n):''}</span></div>`;
+ const act=q.ai||!mine(a.o[a.t%a.o.length])?`<span>${esc(q.n)}님 고민 중…</span>`:`<button onclick='ab(10)' ${q.m<a.bid+10?'disabled':''}>+10</button><button onclick='ab(50)' ${q.m<a.bid+50?'disabled':''}>+50</button><button class='sec' onclick='ap()'>${esc(q.n)} 포기</button>`;return{mid,act}}
+function dlg(t){dg=t?{t,w:-1,g:[],r:[],c:0,d:0}:null;render()}
+function tk(a,j){const l=a?dg.r:dg.g,n=l.indexOf(j);n<0?l.push(j):l.splice(n,1);render()}
+function no(){log('거절했어요');dlg()}
+function xf(t){const a=cur,b=t.w;t.g.forEach(j=>own[j]=b);t.r.forEach(j=>own[j]=a);P[a].m+=t.d-t.c;P[b].m+=t.c-t.d;log(`🤝 ${P[a].n}↔${P[b].n} 거래 성사`);dlg()}
+function offer(){const w=dg.w,q=P[w],v=l=>l.reduce((s,j)=>s+S[j][2],0);if(P[cur].m<dg.c||q.m<dg.d||!(dg.g.length+dg.r.length+dg.c+dg.d))return;
+ if(!q.ai){dg={...dg,t:3};return render()}
+ if(v(dg.g)+dg.c>=(v(dg.r)+dg.d)*1.15)xf(dg);else{log(`${q.n}님이 거절했어요`);dlg()}}
+function dgHtml(){const p=P[cur],w=dg.w,nm=l=>l.map(j=>S[j][0]).join(', ')||'없음',bx=l=>`<div class='hp'><div class='hpc'>${l}</div></div>`;
+ if(dg.t===1){const l=ix.filter(j=>own[j]===cur&&S[j][1]==='p'&&mono(j));
+  return bx(`<h2>🏗️ 건설</h2>${l.map(j=>`<div class='rw'><b>${S[j][0]}</b> ${bl[j]>4?'호텔':'집 '+bl[j]+'채'} <button ${canB(j)?'':'disabled'} onclick='bb(${j})'>+${HC[S[j][4]]}만</button></div>`).join('')||'<p>같은 색 도시를 모두 가지면 집 4채, 그 뒤 호텔을 지을 수 있어요. 지을수록 통행료가 크게 올라요.</p>'}<button onclick='dlg()'>닫기</button>`)}
+ if(dg.t===3){const b=P[w];return bx(`<h2>🤝 ${esc(b.n)}님, 제안이 왔어요</h2><p>${esc(p.n)}님이 줘요: ${nm(dg.g)}${dg.c?' + '+dg.c+'만':''}</p><p>${esc(b.n)}님이 줘요: ${nm(dg.r)}${dg.d?' + '+dg.d+'만':''}</p><div class='rw'><button onclick='xf(tp)'>수락</button><button class='sec' onclick='no()'>거절</button></div>`)}
+ const ck=(j,a)=>`<label class='rw'><input type='checkbox' ${(a?dg.r:dg.g).includes(j)?'checked':''} onchange='tk(${a},${j})'> ${S[j][0]} (${S[j][2]}만)</label>`;
+ const ls=(o,a)=>ix.filter(j=>own[j]===o&&tr(j)).map(j=>ck(j,a)).join('')||'<p>없음</p>';
+ const num=k=>`<div class='rw'>돈 <input type='number' min='0' value='${dg[k]}' onchange='dg.${k}=Math.max(0,+this.value||0)' style='width:76px'>만</div>`;
+ return bx(`<h2>🤝 거래</h2><div class='rw'>${P.map((q,k)=>k).filter(k=>k!==cur&&!P[k].out).map(k=>`<button class='${w===k?'':'sec'}' onclick='dg.w=${k};dg.g=[];dg.r=[];render()'>${esc(P[k].n)}</button>`).join('')}</div>${w<0?'':`<h3>내가 주는 것</h3>${ls(cur,0)}${num('c')}<h3>받는 것</h3>${ls(w,1)}${num('d')}<div class='rw'><button onclick='offer()'>제안하기</button></div>`}<button class='sec' onclick='dlg()'>닫기</button>`)}
+const NET={on:0,host:0,me:null,ids:[],R:null,client:null,channel:null,j:[],code:'',msg:'',iv:null,ppH:''},O={};let tp=null,T=0;
+const mine=k=>!NET.on||NET.ids[k]===NET.me,R0=render,H0=home,B0=begin;
+function saveSupabaseConfig(){
+  const u=($('su')?.value||'').trim(),k=($('sk')?.value||'').trim();
+  if(!u||!k){alert('Project URL과 anon/public key를 모두 입력해 줘.');return}
+  localStorage.setItem('ddb_supabase_url',u);localStorage.setItem('ddb_supabase_key',k);
+  alert('서버 설정을 이 브라우저에 저장했어.');
+}
+function render(){R0();push()}
+begin=function(){if(NET.on&&!NET.host)return;tp=null;B0()};
+home=function(){
+  if(NET.channel){try{NET.channel.unsubscribe()}catch(e){}}
+  clearTimeout(T);clearInterval(NET.iv);
+  NET.on=0;NET.host=0;NET.R=null;NET.channel=null;NET.client=null;NET.pr=null;NET.j=[];NET.ids=[];
+  tp=null;H0();
+};
+function push(){
+  if(!NET.on||!NET.host||!NET.channel)return;
+  clearTimeout(T);
+  T=setTimeout(()=>{
+    const payload=P?{P,own,bl,cur,st,over,L:L.slice(-5),dice,au,tp,ids:NET.ids}:{lb:NET.j.map(x=>x.n)};
+    NET.channel.send({type:'broadcast',event:'state',payload}).catch(()=>{});
+  },60);
+}
+function wait(lb){
+  $('app').innerHTML=`<div class='home'><section class='card'><h2>🌐 방 ${esc(NET.code)}</h2><p>참가한 친구: ${(lb||[]).map(esc).join(', ')||'나'}<br>방장이 게임을 시작하길 기다리는 중…</p><p style='font-size:13px;opacity:.75'>이 화면을 닫지 말고 기다려 줘.</p><button class='sec' onclick='home()'>나가기</button></section></div>`;
+}
+function tpHtml(){if(!tp||!mine(tp.w))return '';const d=dg;dg=tp;const h=dgHtml();dg=d;return h}
+function xf(t){const a=cur,b=t.w;t.g.forEach(j=>own[j]=b);t.r.forEach(j=>own[j]=a);P[a].m+=t.d-t.c;P[b].m+=t.c-t.d;log(`🤝 ${P[a].n}↔${P[b].n} 거래 성사`);tp=null;dlg()}
+function no(){log('거절했어요');tp=null;dlg()}
+function offer(){
+ const w=dg.w,q=P[w],v=l=>l.reduce((s,j)=>s+S[j][2],0);
+ if(!q||P[cur].m<dg.c||q.m<dg.d||!(dg.g.length+dg.r.length+dg.c+dg.d))return;
+ if(!q.ai){tp={...dg,t:3};dg=null;return render()}
+ if(v(dg.g)+dg.c>=(v(dg.r)+dg.d)*1.15)xf(dg);else{log(`${q.n}님이 거절했어요`);dlg()}
+}
+function nsHtml(){
+ if(!NET.on||!NET.host)return NET.msg||'';
+ const hs=[...Array(setup.n)].filter((_,k)=>k>0&&!setup.s[k]).length;
+ return `방 <b>${esc(NET.code)}</b> 대기 중 · 참가한 친구: ${NET.j.map(x=>esc(x.n)).join(', ')||'아직 없음'} (친구 ${NET.j.length}/${hs}명)<br><button class='go' ${NET.j.length<hs?'disabled':''} onclick='goOn()'>온라인 게임 시작</button>`;
+}
+function goOn(){
+ const hs=[...Array(setup.n)].map((_,k)=>k).filter(k=>k>0&&!setup.s[k]);
+ if(NET.j.length<hs.length)return;
+ setup.s[0]=0;NET.ids=[NET.me,null,null,null];
+ hs.forEach((k,i)=>{NET.ids[k]=NET.j[i].id;setup.names[k]=NET.j[i].n});
+ begin();
+}
+function updatePresence(){
+ if(!NET.channel||!NET.host)return;
+ const state=NET.channel.presenceState(),arr=[];
+ Object.entries(state).forEach(([id,items])=>{
+   const item=items&&items[0];if(item&&!item.host)arr.push({id,n:String(item.name||'친구').slice(0,8)});
+ });
+ NET.j=arr;
+ if($('ns'))$('ns').innerHTML=nsHtml();
+ push();
+}
+async function net(host){
+ const code=($('rc').value||'').trim().toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,12);
+ NET.code=code;
+ const out=t=>{NET.msg=t;if($('ns'))$('ns').textContent=t};
+ if(!code)return out('방 코드를 영문·숫자로 입력해 줘.');
+ const url=localStorage.getItem('ddb_supabase_url'),key=localStorage.getItem('ddb_supabase_key');
+ if(!url||!key)return out('먼저 “최초 1회 온라인 서버 연결 설정”에서 Supabase URL과 anon/public key를 저장해 줘.');
+ if(!window.supabase?.createClient)return out('온라인 라이브러리를 불러오지 못했어. 인터넷 연결을 확인해 줘.');
+ try{
+   if(NET.channel){try{await NET.channel.unsubscribe()}catch(e){}}
+   clearInterval(NET.iv);
+   NET.client=window.supabase.createClient(url,key);
+   NET.host=host?1:0;NET.on=1;NET.me='p'+crypto.randomUUID();NET.j=[];
+   const name=(setup.names[0]||'친구').trim().slice(0,8)||'친구';
+   NET.channel=NET.client.channel('city-tycoon-'+code,{config:{broadcast:{self:false},presence:{key:NET.me}}});
+   NET.channel.on('broadcast',{event:'state'},({payload})=>{
+     if(NET.host)return;
+     const d=payload||{};
+     if(!d.P){wait(d.lb||[]);return}
+     P=d.P;own=d.own;bl=d.bl;cur=d.cur;st=d.st;over=d.over;L=d.L;dice=d.dice;au=d.au;tp=d.tp;NET.ids=d.ids||[];
+     R0();
+   });
+   NET.channel.on('broadcast',{event:'action'},({payload})=>{
+     if(!NET.host||!P)return;
+     const d=payload||{},f=d.f,k=NET.ids.indexOf(d.id),x=d.x||[],bk=au&&au.o[au.t%au.o.length];
+     if(k<0||!O[f])return;
+     if(f==='ab'||f==='ap'){if(st!==5||k!==bk||(f==='ab'&&x[0]!==10&&x[0]!==50))return}
+     else if(f==='xf'||f==='no'){if(!tp||k!==tp.w)return}
+     else if(k!==cur||st===5||((f==='bb'||f==='offer')&&st!==0))return;
+     if(f==='offer'){
+       const g=d.dg||{};
+       if(!P[g.w]||!(g.g||[]).every(j=>own[j]===cur&&tr(j))||!(g.r||[]).every(j=>own[j]===g.w&&tr(j)))return;
+       dg={...g,t:2,c:+g.c||0,d:+g.d||0};O.offer();if(dg&&dg.t===2)dg=null;render();
+     }else if(f==='xf')O.xf(tp);
+     else O[f](...x);
+   });
+   NET.channel.on('presence',{event:'sync'},()=>{if(NET.host)updatePresence()});
+   NET.channel.subscribe(async status=>{
+     if(status==='SUBSCRIBED'){
+       await NET.channel.track({name,host:!!host,joined:Date.now()});
+       if(host){
+         $('ns').innerHTML=nsHtml();
+         push();
+       }else{
+         wait();
+         NET.iv=setInterval(()=>NET.channel?.send({type:'broadcast',event:'ping',payload:{}}),15000);
+       }
+     }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+       out('방 서버 연결에 실패했어. URL/key와 Supabase Realtime 설정을 확인해 줘.');
+       NET.on=0;
+     }
+   });
+ }catch(e){
+   console.error(e);NET.on=0;out('연결 오류: '+(e.message||'Supabase 설정을 확인해 줘.'));
+ }
+}
+['roll','hb','ab','ap','bb','offer','xf','no'].forEach(f=>{
+ O[f]=window[f];
+ window[f]=(...x)=>{
+   if(NET.on&&!NET.host){
+     const payload={f,x:f==='xf'?[]:x,id:NET.me,dg:f==='offer'?dg:0};
+     NET.channel?.send({type:'broadcast',event:'action',payload}).catch(()=>{});
+     if(f==='offer'||f==='no'||f==='xf'){dg=null;R0()}
+     return;
+   }
+   return O[f](...x);
+ };
+});
+
+home();
+</script>
+</body>
+</html>
