@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>도시 대부호 – 친구와 함께하는 보드게임</title>
+<title>모노폴리 – 친구와 함께하는 보드게임</title>
 <meta name="claude:search" content="한국 도시 이름으로 만든 모노폴리 보드게임입니다. 2~4명이 한 기기에서 돌아가며 하거나 컴퓨터(AI)와 섞어서 할 수 있고, 홈 화면에 게임 방법이 있습니다. 땅을 사고 통행료를 받아 마지막까지 살아남으면 이기며, 집·호텔 건설, 거래, 경매 규칙이 있고, 방 코드로 멀리 있는 친구와 온라인으로도 할 수 있습니다.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap">
@@ -89,6 +89,16 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .hpc button{display:block;margin:12px auto 0}
 .bd{position:absolute;top:2px;left:0;right:0;display:flex;justify-content:center;gap:1px}.bd i{width:clamp(4px,1.4vw,8px);height:clamp(4px,1.4vw,8px);background:#2fb36d;border:1px solid #0008}.bd i.H{width:clamp(10px,2.8vw,16px);background:#e5484d}
 .hpc .rw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:3px 0}.hpc .rw button{margin:0;padding:5px 11px}.hpc input[type=number]{padding:4px;border-radius:6px;border:2px solid var(--line);background:var(--board);color:var(--ink)}
+/* sound + quit */
+.top .tbtn{padding:3px 7px;font-size:12px;background:#ffffff1f;color:var(--hk);box-shadow:none;margin-left:2px}
+.top .tbtn.on{background:#f0bd4f;color:#2b1c00}
+.top .volwrap{display:inline-flex;align-items:center;gap:3px;vertical-align:middle;margin-left:2px}
+.top .vol{width:54px;height:18px;accent-color:var(--gold);cursor:pointer;margin:0;padding:0}
+.quit{position:absolute;inset:0;z-index:8;background:#000c;display:grid;place-items:center;border-radius:14px;padding:16px}
+.quit .qc{background:var(--cell);color:var(--ink);border-radius:16px;padding:20px;max-width:320px;width:100%;box-shadow:0 0 0 3px var(--gold);text-align:center}
+.quit h2{margin:0 0 8px;font-size:22px}
+.quit p{margin:0 0 16px;font-size:14px;line-height:1.55;opacity:.85}
+.quit .rw{display:flex;gap:8px;justify-content:center}
 @media(prefers-reduced-motion:reduce){.tkn.hop{animation:none}button{transition:none}}
 </style>
 </head>
@@ -119,7 +129,7 @@ let P=null,own,cur,st,over,L,dice=[1,1],hp=0,bl=[],au=null,dg=null;
 function home(){
   P=null;
   $('app').innerHTML=`<div class="home">
-  <header class="hero"><div class="dc">🎲🏠🎲</div><h1>도시 대부호</h1><p>도시를 사고, 통행료를 받고, 끝까지 살아남으세요</p></header>
+  <header class="hero"><div class="dc">🎲🏠🎲</div><h1>모노폴리</h1><p>도시를 사고, 통행료를 받고, 끝까지 살아남으세요</p></header>
   <section class="card"><h2>게임 설정</h2>
    <div class="seg">${[2,3,4].map(k=>`<button class="${setup.n===k?'on':''}" onclick="setN(${k})">${k}명</button>`).join('')}</div>
    ${[...Array(setup.n)].map((_,k)=>`<div class="slot"><i class="pawn" style="background:${PC[k]}">${k+1}</i>${setup.s[k]?`<span class="ai">${AIN[k]} (컴퓨터)</span>`:`<input value="${esc(setup.names[k])}" maxlength="8" oninput="setup.names[${k}]=this.value" aria-label="플레이어 ${k+1} 이름">`}<button class="tg" onclick="tg(${k})">${setup.s[k]?'🤖 AI':'🙂 사람'}</button></div>`).join('')}
@@ -236,11 +246,11 @@ function renderBase(){
     else if(st===2)act=`<button onclick="hb(1)" ${p.m<s[2]?'disabled':''}>구입 ${s[2]}만</button><button class="sec" onclick="hb(0)">넘기기</button>`;
   }
   const ov=over?`<div class="ov"><div class="win"><div>🏆</div><h2>${esc(L[L.length-1].replace('🏆 ',''))}</h2><button onclick="begin()">다시 하기</button><button class="sec" onclick="home()">홈으로</button></div></div>`:'';
-  h+=`<div id="ctr"><div class="top"><span class="logo">도시 대부호</span><span><button onclick="tgh()" aria-label="칸 설명 보기">?</button> <button onclick="home()">홈</button></span></div>
+  h+=`<div id="ctr"><div class="top"><span class="logo">모노폴리</span><span><span class="volwrap"><button class="tbtn${soundOn?' on':''}" id="sndBtn" onclick="toggleSound()" aria-label="소리 켜기/끄기">${soundOn?'🔊':'🔇'}</button><input class="vol" id="volRange" type="range" min="0" max="100" step="5" value="${Math.round(masterVol*100)}" oninput="setVolume(this.value)" aria-label="전체 소리 볼륨" title="볼륨 ${Math.round(masterVol*100)}%"></span><button class="tbtn" onclick="tgh()" aria-label="칸 설명 보기">?</button> <button class="tbtn" onclick="askQuit()" aria-label="게임 나가기">나가기</button></span></div>
   <div class="pl">${P.map((q,k)=>`<div class="pi${k===cur&&!over?' cur':''}${q.out?' out':''}"><i class="pawn" style="background:${q.c}">${k+1}</i><b>${esc(q.n)}</b><span>${q.out?'파산':q.m+'만'}</span></div>`).join('')}</div>
   <div class="msg">${esc(L[L.length-1])}</div><div class="mid">${mid}</div><div id="act">${act}</div>
   <div id="log">${L.slice(-4,-1).reverse().map(x=>`<p>${esc(x)}</p>`).join('')}</div></div>`;
-  $('app').innerHTML=`<div class="wrap"><div id="board">${h}</div>${ov}${hp?helpHtml():''}${dg&&mine(cur)?dgHtml():''}${tpHtml()}</div>`;
+  $('app').innerHTML=`<div class="wrap"><div id="board">${h}</div>${ov}${hp?helpHtml():''}${quitOpen?quitHtml():''}${dg&&mine(cur)?dgHtml():''}${tpHtml()}</div>`;
 }
 const M=[0,4,10,20,30,40],HC={br:50,lb:50,pk:100,or:100,rd:150,yl:150,gr:200,bl:200},ix=S.map((x,j)=>j);
 const grp=i=>ix.filter(j=>S[j][4]===S[i][4]),mono=i=>grp(i).every(j=>own[j]===own[i]);
@@ -400,7 +410,144 @@ async function net(host){
  };
 });
 
+/* ---- 사운드 엔진 (외부 파일 없이 Web Audio로 생성) ---- */
+let AC=null,MG=null,SG=null,BG=null,musicTimer=null,musicStep=0;
+let soundOn=localStorage.getItem('ddb_sound')!=='0';
+let masterVol=(()=>{const v=parseFloat(localStorage.getItem('ddb_volume'));return isNaN(v)?.7:Math.max(0,Math.min(1,v/100))})();
+function audioCtx(){
+  if(!AC){
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(!Ctx)return null;
+    AC=new Ctx();
+    MG=AC.createGain();MG.gain.value=soundOn?masterVol:0;MG.connect(AC.destination);
+    SG=AC.createGain();SG.gain.value=.5;SG.connect(MG);
+    BG=AC.createGain();BG.gain.value=.16;BG.connect(MG);
+  }
+  if(AC.state==='suspended')AC.resume();
+  return AC;
+}
+function tone(freq,dur,type='sine',vol=.3,delay=0,slideTo){
+  const c=audioCtx();if(!c||!soundOn)return;
+  const t0=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();
+  o.type=type;o.frequency.setValueAtTime(freq,t0);
+  if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t0+dur);
+  g.gain.setValueAtTime(0,t0);
+  g.gain.linearRampToValueAtTime(vol,t0+.012);
+  g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+  o.connect(g);g.connect(SG);o.start(t0);o.stop(t0+dur+.02);
+}
+function noise(dur=.08,vol=.18,delay=0){
+  const c=audioCtx();if(!c||!soundOn)return;
+  const n=Math.floor(c.sampleRate*dur),buf=c.createBuffer(1,n,c.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;
+  g.gain.value=vol;src.connect(g);g.connect(SG);src.start(c.currentTime+delay);
+}
+const SFX={
+  click:()=>tone(660,.07,'triangle',.18),
+  dice:()=>{for(let i=0;i<6;i++)noise(.035,.12,i*.06)},
+  move:()=>tone(420,.045,'square',.07),
+  buy:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.14,'triangle',.22,i*.07))},
+  rent:()=>{tone(520,.16,'sawtooth',.14);tone(390,.18,'sawtooth',.14,.13);tone(260,.24,'sawtooth',.14,.28)},
+  coin:()=>{tone(988,.09,'square',.14);tone(1319,.16,'square',.12,.08)},
+  chance:()=>{[784,988,1175,1568].forEach((f,i)=>tone(f,.1,'sine',.12,i*.05))},
+  build:()=>{for(let i=0;i<4;i++){noise(.03,.1,i*.05);tone(300+i*70,.05,'square',.08,i*.05)}},
+  jail:()=>{tone(180,.5,'sawtooth',.18,0,90);noise(.25,.08)},
+  trade:()=>{tone(600,.1,'triangle',.16);tone(800,.14,'triangle',.16,.1)},
+  auction:()=>{tone(740,.12,'square',.14);tone(880,.12,'square',.14,.14);tone(740,.12,'square',.14,.28)},
+  bankrupt:()=>{[440,370,294,220].forEach((f,i)=>tone(f,.28,'sawtooth',.18,i*.16))},
+  win:()=>{[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.22,'triangle',.2,i*.12))}
+};
+const MUSIC=[[261.63,329.63,392.00],[220.00,261.63,329.63],[174.61,220.00,261.63],[196.00,246.94,293.66]];
+function startMusic(){
+  if(musicTimer||!soundOn)return;
+  const c=audioCtx();if(!c)return;
+  const play=()=>{
+    if(!soundOn)return;
+    const bar=MUSIC[Math.floor(musicStep/8)%MUSIC.length],n=musicStep%8;
+    const arp=[0,1,2,1,0,2,1,2];
+    const f=bar[arp[n]]*(n===7?2:1);
+    const t=c.currentTime,o=c.createOscillator(),g=c.createGain();
+    o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.09,t+.02);
+    g.gain.exponentialRampToValueAtTime(.0001,t+.42);
+    o.connect(g);g.connect(BG);o.start(t);o.stop(t+.45);
+    if(n===0||n===4){
+      const b=c.createOscillator(),bg=c.createGain();
+      b.type='triangle';b.frequency.value=bar[0]/2;
+      bg.gain.setValueAtTime(0,t);bg.gain.linearRampToValueAtTime(.07,t+.03);
+      bg.gain.exponentialRampToValueAtTime(.0001,t+1.1);
+      b.connect(bg);bg.connect(BG);b.start(t);b.stop(t+1.15);
+    }
+    musicStep++;
+  };
+  play();musicTimer=setInterval(play,320);
+}
+function stopMusic(){clearInterval(musicTimer);musicTimer=null}
+function setVolume(v){
+  masterVol=Math.max(0,Math.min(1,(parseFloat(v)||0)/100));
+  localStorage.setItem('ddb_volume',String(Math.round(masterVol*100)));
+  if(MG)MG.gain.value=soundOn?masterVol:0;
+  const i=document.getElementById('volRange');
+  if(i)i.title='볼륨 '+Math.round(masterVol*100)+'%';
+  audioCtx();
+}
+function toggleSound(){
+  soundOn=!soundOn;localStorage.setItem('ddb_sound',soundOn?'1':'0');
+  if(MG)MG.gain.value=soundOn?masterVol:0;
+  const b=document.getElementById('sndBtn');
+  if(b){b.textContent=soundOn?'🔊':'🔇';b.classList.toggle('on',soundOn)}
+  if(soundOn){audioCtx();startMusic();SFX.click()}
+  else stopMusic();
+}
+function sfxFromText(t){
+  if(!soundOn)return;
+  if(/파산/.test(t))SFX.bankrupt();
+  else if(/승리/.test(t))SFX.win();
+  else if(/감옥/.test(t))SFX.jail();
+  else if(/통행료/.test(t))SFX.rent();
+  else if(/구입|낙찰/.test(t))SFX.buy();
+  else if(/건설/.test(t))SFX.build();
+  else if(/거래 성사/.test(t))SFX.trade();
+  else if(/경매 시작/.test(t))SFX.auction();
+  else if(/찬스|❓/.test(t))SFX.chance();
+  else if(/출발점 통과|월급|보너스|당첨|지원금|환급/.test(t))SFX.coin();
+}
+const _log=log;
+log=function(t){_log(t);sfxFromText(t)};
+const _roll=roll;
+roll=function(){SFX.dice();return _roll()};
+
+/* ---- 게임 도중 나가기 ---- */
+let quitOpen=0;
+function quitHtml(){
+  return `<div class="quit" role="dialog" aria-modal="true" aria-label="게임 나가기 확인"><div class="qc"><h2>게임을 나갈까요?</h2><p>지금 나가면 이번 판의 진행 상황은 사라져요.${NET.on?' 온라인 방에서도 나가게 됩니다.':''}</p><div class="rw"><button onclick="doQuit()">나가기</button><button class="sec" onclick="closeQuit()">계속 하기</button></div></div></div>`;
+}
+function askQuit(){quitOpen=1;SFX.click();render()}
+function closeQuit(){quitOpen=0;SFX.click();render()}
+function doQuit(){
+  quitOpen=0;
+  if(NET.channel){try{NET.channel.unsubscribe()}catch(e){}}
+  clearTimeout(T);clearInterval(NET.iv);
+  NET.on=0;NET.host=0;NET.R=null;NET.channel=null;NET.client=null;NET.ids=[];NET.j=[];
+  home();
+}
+
+/* 첫 터치/클릭에 배경음악 시작 (브라우저 자동재생 정책) */
+function unlockAudio(){
+  audioCtx();
+  const b=document.getElementById('sndBtn');
+  if(b){b.textContent=soundOn?'🔊':'🔇';b.classList.toggle('on',soundOn)}
+  if(soundOn)startMusic();
+  document.removeEventListener('pointerdown',unlockAudio);
+  document.removeEventListener('keydown',unlockAudio);
+}
+document.addEventListener('pointerdown',unlockAudio,{once:false});
+document.addEventListener('keydown',unlockAudio,{once:false});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&quitOpen)closeQuit()});
+
 home();
+
 </script>
 </body>
 </html>
