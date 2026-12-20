@@ -210,7 +210,7 @@ function helpHtml(){
   <h3>🅿️ 무료주차</h3><ul><li>아무 일도 일어나지 않고 쉬어 가요.</li></ul>
   <button onclick="tgh()">닫기</button></div></div>`;
 }
-function render(){
+function renderBase(){
   if(!P)return;
   let h='';
   S.forEach((s,i)=>{
@@ -272,7 +272,7 @@ function dgHtml(){const p=P[cur],w=dg.w,nm=l=>l.map(j=>S[j][0]).join(', ')||'없
  const num=k=>`<div class='rw'>돈 <input type='number' min='0' value='${dg[k]}' onchange='dg.${k}=Math.max(0,+this.value||0)' style='width:76px'>만</div>`;
  return bx(`<h2>🤝 거래</h2><div class='rw'>${P.map((q,k)=>k).filter(k=>k!==cur&&!P[k].out).map(k=>`<button class='${w===k?'':'sec'}' onclick='dg.w=${k};dg.g=[];dg.r=[];render()'>${esc(P[k].n)}</button>`).join('')}</div>${w<0?'':`<h3>내가 주는 것</h3>${ls(cur,0)}${num('c')}<h3>받는 것</h3>${ls(w,1)}${num('d')}<div class='rw'><button onclick='offer()'>제안하기</button></div>`}<button class='sec' onclick='dlg()'>닫기</button>`)}
 const NET={on:0,host:0,me:null,ids:[],R:null,client:null,channel:null,j:[],code:'',msg:'',iv:null,ppH:''},O={};let tp=null,T=0;
-const mine=k=>!NET.on||NET.ids[k]===NET.me,R0=render,H0=home,B0=begin;
+const mine=k=>!NET.on||NET.ids[k]===NET.me,R0=renderBase,H0=home,B0=begin;
 function saveSupabaseConfig(){
   const u=($('su')?.value||'').trim(),k=($('sk')?.value||'').trim();
   if(!u||!k){alert('Project URL과 anon/public key를 모두 입력해 줘.');return}
