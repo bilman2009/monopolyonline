@@ -335,7 +335,8 @@ function clearTrade(){clearTimeout(tradeT);tp=null;dg=null}
 function tpHtml(){
  if(!tp)return '';
  const a=Number.isInteger(tp.a)?tp.a:cur;
- if(over||!P[a]||P[a].out||cur!==a||!mine(tp.w)){tp=null;return ''}
+ if(over||!P[a]||P[a].out||cur!==a){tp=null;return ''}
+ if(!mine(tp.w))return '';
  const d=dg;dg=tp;const h=dgHtml();dg=d;return h
 }
 function tradeOk(t){
