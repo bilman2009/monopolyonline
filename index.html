@@ -431,6 +431,11 @@ async function net(host){
      }else if(f==='xf')O.xf(tp);
      else O[f](...x);
    });
+   NET.channel.on('broadcast',{event:'quit'},({payload})=>{
+     if(!NET.host||!P)return;
+     const k=NET.ids.indexOf(payload&&payload.id);
+     if(k>0)forfeit(k,'나감');
+   });
    NET.channel.on('presence',{event:'sync'},()=>{if(NET.host)updatePresence()});
    NET.channel.subscribe(async status=>{
      if(status==='SUBSCRIBED'){
@@ -624,13 +629,33 @@ roll=function(){SFX.dice();return _roll()};
 
 /* ---- 게임 도중 나가기 ---- */
 let quitOpen=0;
+function forfeit(k,why='나감'){
+  if(!P||k<0||!P[k]||P[k].out)return;
+  const p=P[k];p.out=1;
+  own.forEach((o,j)=>{if(o===k){own[j]=-1;bl[j]=0}});
+  if(tp&&(tp.a===k||tp.w===k))clearTrade();
+  if(dg&&(dg.w===k||cur===k))dg=null;
+  log(`💥 ${p.n} 파산! (${why})`);
+  const alive=P.filter(x=>!x.out);
+  if(alive.length<=1){over=1;log(`🏆 ${alive[0]?alive[0].n:''} 승리!`);return render()}
+  if(k===cur){
+    au=null;st=0;
+    do{cur=(cur+1)%P.length}while(P[cur].out);
+    return turn();
+  }
+  render();
+}
 function quitHtml(){
-  return `<div class="quit" role="dialog" aria-modal="true" aria-label="게임 나가기 확인"><div class="qc"><h2>게임을 나갈까요?</h2><p>지금 나가면 이번 판의 진행 상황은 사라져요.${NET.on?' 온라인 방에서도 나가게 됩니다.':''}</p><div class="rw"><button onclick="doQuit()">나가기</button><button class="sec" onclick="closeQuit()">계속 하기</button></div></div></div>`;
+  return `<div class="quit" role="dialog" aria-modal="true" aria-label="게임 나가기 확인"><div class="qc"><h2>게임을 나갈까요?</h2><p>${NET.on&&P?'나가면 파산 처리되고, 남은 친구들이 게임을 계속해요.':'지금 나가면 이번 판의 진행 상황은 사라져요.'}</p><div class="rw"><button onclick="doQuit()">나가기</button><button class="sec" onclick="closeQuit()">계속 하기</button></div></div></div>`;
 }
 function askQuit(){quitOpen=1;SFX.click();render()}
 function closeQuit(){quitOpen=0;SFX.click();render()}
-function doQuit(){
+async function doQuit(){
   quitOpen=0;const cp=document.getElementById('chatPanel');if(cp)cp.style.display='none';chatOpen=0;
+  if(NET.on&&!NET.host&&NET.channel&&P){
+    try{await NET.channel.send({type:'broadcast',event:'quit',payload:{id:NET.me}})}catch(e){}
+    await new Promise(r=>setTimeout(r,150));
+  }
   if(NET.channel){try{NET.channel.unsubscribe()}catch(e){}}
   clearTimeout(T);clearInterval(NET.iv);
   NET.on=0;NET.host=0;NET.R=null;NET.channel=null;NET.client=null;NET.ids=[];NET.j=[];
