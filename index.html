@@ -139,7 +139,7 @@ if(!localStorage.getItem('ddb_supabase_key')) localStorage.setItem('ddb_supabase
 const $=id=>document.getElementById(id);
 const r6=()=>1+Math.random()*6|0;
 let setup={n:2,s:[0,0,0,0],names:['플레이어1','플레이어2','플레이어3','플레이어4']};
-let P=null,own,cur,st,over,L,dice=[1,1],hp=0,bl=[],au=null,dg=null;
+let P=null,own,cur,st,over,L,dice=[1,1],hp=0,bl=[],au=null,dg=null,extraRoll=0;
 function home(){
   P=null;
   $('app').innerHTML=`<div class="home">
@@ -168,13 +168,13 @@ function home(){
   <section class="card"><h2>게임 방법</h2>
    <ol><li>내 차례에 🎲 주사위를 굴려 나온 수만큼 이동해요.</li><li>주인 없는 땅에 서면 돈을 내고 살 수 있어요.</li><li>다른 사람 땅에 서면 그 사람에게 통행료를 내요.</li><li>돈이 0 아래로 내려가면 파산이에요. 마지막까지 남은 사람이 우승!</li></ol>
    <h3>알아두면 좋은 규칙</h3>
-   <ul><li>시작 자금은 1500만, 출발 칸을 지날 때마다 +200만</li><li>같은 색 도시를 모두 가지면 통행료 2배</li><li>역 🚆은 가진 역 수 × 25만, 공사 💡는 주사위 눈 × 4만</li><li>찬스 ❓에서는 상금이나 벌금, 감옥행이 나와요</li><li>감옥 🔒에 가면 두 턴 동안 쉬어요</li><li>아무도 안 산 땅은 경매로 넘어가요</li><li>같은 색을 모으면 🏗️ 집(4채)·호텔을 짓고, 🤝 다른 사람과 땅을 거래할 수 있어요 (내 차례 시작에만)</li></ul></section></div>`;
+   <ul><li>시작 자금은 1500만, 출발 칸을 지날 때마다 +200만</li><li>같은 색 도시를 모두 가지면 통행료 2배</li><li>역 🚆은 가진 역 수 × 25만, 공사 💡는 주사위 눈 × 4만</li><li>찬스 ❓에서는 상금이나 벌금, 감옥행이 나와요</li><li>주사위 두 개가 같은 눈이면 감옥에 있든 없든 한 번 더 굴려요</li><li>감옥 🔒에서는 더블이 나와야 탈출하고, 탈출 후 한 번 더 굴려 이동해요</li><li>아무도 안 산 땅은 경매로 넘어가요</li><li>같은 색을 모으면 🏗️ 집(4채)·호텔을 짓고, 🤝 다른 사람과 땅을 거래할 수 있어요 (내 차례 시작에만)</li></ul></section></div>`;
 }
 function setN(k){setup.n=k;home()}
 function tg(k){setup.s[k]=setup.s[k]?0:1;home()}
 function begin(){
   P=[...Array(setup.n)].map((_,k)=>({n:setup.s[k]?AIN[k]:(setup.names[k].trim()||'플레이어'+(k+1)),c:PC[k],ai:setup.s[k],m:1500,pos:0,jail:0,out:0}));
-  hp=0;bl=Array(40).fill(0);au=dg=null;own=Array(40).fill(-1);cur=0;st=0;over=0;dice=[1,1];L=[`${P[0].n}님부터 시작해요!`];turn();
+  hp=0;bl=Array(40).fill(0);au=dg=null;own=Array(40).fill(-1);cur=0;st=0;over=0;extraRoll=0;dice=[1,1];L=[`${P[0].n}님부터 시작해요!`];turn();
 }
 function log(t){L.push(t);if(L.length>40)L.shift()}
 function turn(){if(P[cur].ai)aib();render();if(!over&&P[cur].ai)setTimeout(roll,900)}
@@ -185,12 +185,12 @@ function roll(){
     if(++t>=8){clearInterval(iv);const n=dice[0]+dice[1];log(`${p.n}: 주사위 ${dice[0]}+${dice[1]} = ${n}`);
       if(p.jail>0){
         if(dice[0]===dice[1]){
-          p.jail=0;log(`🔓 ${p.n} 더블! 감옥 탈출, 한 번 더 굴립니다`);render();
+          p.jail=0;extraRoll=0;log(`🔓 ${p.n} 더블! 감옥 탈출, 한 번 더 굴립니다`);render();
           setTimeout(()=>{st=0;roll()},750);
         }else{
-          p.jail--;log(`${p.n}님은 감옥에서 쉬는 중${p.jail?` (남은 턴 ${p.jail})`:' (다음 턴 자동 석방)'}`);return done();
+          extraRoll=0;p.jail--;log(`${p.n}님은 감옥에서 쉬는 중${p.jail?` (남은 턴 ${p.jail})`:' (다음 턴 자동 석방)'}`);return done();
         }
-      }else mv(n)}},70);
+      }else{extraRoll=dice[0]===dice[1]?1:0;mv(n)}}},70);
 }
 function mv(n){
   const p=P[cur];let k=0;
@@ -226,6 +226,7 @@ function done(){
   setTimeout(()=>{
     const alive=P.filter(x=>!x.out);
     if(alive.length<=1){over=1;log(`🏆 ${alive[0]?alive[0].n:''} 승리!`);return render()}
+    if(extraRoll){extraRoll=0;st=0;log(`🎲 ${p.n} 더블! 한 번 더 굴려요`);return turn()}
     do{cur=(cur+1)%P.length}while(P[cur].out);
     st=0;turn();
   },900);
@@ -333,7 +334,6 @@ function wait(lb){
 function clearTrade(){clearTimeout(tradeT);tp=null;dg=null}
 function tpHtml(){
  if(!tp)return '';
- if(tp.ts&&Date.now()-tp.ts>30000){tp=null;return ''}
  const a=Number.isInteger(tp.a)?tp.a:cur;
  if(over||!P[a]||P[a].out||cur!==a||!mine(tp.w)){tp=null;return ''}
  const d=dg;dg=tp;const h=dgHtml();dg=d;return h
@@ -341,7 +341,6 @@ function tpHtml(){
 function tradeOk(t){
  const a=t&&Number.isInteger(t.a)?t.a:cur;
  if(!t||!P[a]||!P[t.w]||a!==cur||t.w===a||P[t.w].out)return false;
- if(t.ts&&Date.now()-t.ts>30000)return false;
  if(!t.g.every(j=>own[j]===a)||!t.r.every(j=>own[j]===t.w))return false;
  if(!t.g.every(j=>tr(j))||!t.r.every(j=>tr(j)))return false;
  const c=Math.max(0,+t.c||0),d=Math.max(0,+t.d||0);
@@ -639,7 +638,7 @@ function forfeit(k,why='나감'){
   const alive=P.filter(x=>!x.out);
   if(alive.length<=1){over=1;log(`🏆 ${alive[0]?alive[0].n:''} 승리!`);return render()}
   if(k===cur){
-    au=null;st=0;
+    au=null;st=0;extraRoll=0;
     do{cur=(cur+1)%P.length}while(P[cur].out);
     return turn();
   }
