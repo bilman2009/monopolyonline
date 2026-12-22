@@ -182,7 +182,7 @@ function dh(){return dice.map(d=>`<div class="die">${[...Array(9)].map((_,j)=>`<
 function roll(){
   if(st!==0||over)return;st=1;const p=P[cur];render();let t=0;
   const iv=setInterval(()=>{dice=[r6(),r6()];$('dice').innerHTML=dh();
-    if(++t>=8){clearInterval(iv);const n=dice[0]+dice[1];log(`${p.n}: 주사위 ${dice[0]}+${dice[1]} = ${n}`);
+    if(++t>=8){clearInterval(iv);const n=dice[0]+dice[1],dbl=dice[0]===dice[1];log(`${p.n}: 주사위 ${dice[0]}+${dice[1]} = ${n}${dbl?' 🎲 더블!':''}`);
       if(p.jail>0){
         if(dice[0]===dice[1]){
           p.jail=0;extraRoll=0;log(`🔓 ${p.n} 더블! 감옥 탈출, 한 번 더 굴립니다`);render();
@@ -220,7 +220,7 @@ function land(n){
 function buy(){const p=P[cur],s=S[p.pos];p.m-=s[2];own[p.pos]=cur;log(`${p.n}이(가) ${s[0]} 구입 (−${s[2]}만)`)}
 function hb(y){if(st!==2)return;if(y){buy();done()}else auc(P[cur].pos)}
 function done(){
-  st=3;const p=P[cur];if(tp){clearTrade();log('⏰ 응답이 없어 거래 제안이 취소됐어요')}
+  st=3;const p=P[cur];if(tp){clearTrade();log('⏰ 차례가 끝나 거래 제안이 취소됐어요')}
   if(p.m<0){p.out=1;own.forEach((o,j)=>{if(o===cur){own[j]=-1;bl[j]=0}});log(`💥 ${p.n} 파산!`)}
   render();
   setTimeout(()=>{
@@ -365,9 +365,8 @@ function offer(){
  if(!dg.g.every(j=>own[j]===cur)||!dg.r.every(j=>own[j]===w)){log('이미 주인이 바뀐 땅이 있어요');return}
  if(!dg.g.every(j=>tr(j))||!dg.r.every(j=>tr(j))){log('집이나 호텔이 있는 색상 그룹은 거래할 수 없어요');return}
  if(!q.ai){
-   tp={...dg,t:3,a:cur,ts:Date.now()};dg=null;log(`🤝 ${q.n}님에게 거래 제안을 보냈어요 (30초 안에 응답)`);
+   tp={...dg,t:3,a:cur,ts:Date.now()};dg=null;log(`🤝 ${q.n}님에게 거래 제안을 보냈어요`);
    clearTimeout(tradeT);
-   tradeT=setTimeout(()=>{if(tp){clearTrade();log('⏰ 거래 제안이 만료됐어요');render()}},30000);
    return render()
  }
  if(v(dg.g)+dg.c>=(v(dg.r)+dg.d)*1.15)xf(dg);else{log(`${q.n}님이 거절했어요`);dlg()}
