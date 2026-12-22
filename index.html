@@ -139,7 +139,7 @@ if(!localStorage.getItem('ddb_supabase_key')) localStorage.setItem('ddb_supabase
 const $=id=>document.getElementById(id);
 const r6=()=>1+Math.random()*6|0;
 let setup={n:2,s:[0,0,0,0],names:['플레이어1','플레이어2','플레이어3','플레이어4']};
-let P=null,own,cur,st,over,L,dice=[1,1],hp=0,bl=[],au=null,dg=null,extraRoll=0;
+let P=null,own,cur,st,over,L,dice=[1,1],hp=0,bl=[],au=null,dg=null,extraRoll=0,turnTimer=0,doneAt=0;
 function home(){
   P=null;
   $('app').innerHTML=`<div class="home">
@@ -219,18 +219,26 @@ function land(n){
 }
 function buy(){const p=P[cur],s=S[p.pos];p.m-=s[2];own[p.pos]=cur;log(`${p.n}이(가) ${s[0]} 구입 (−${s[2]}만)`)}
 function hb(y){if(st!==2)return;if(y){buy();done()}else auc(P[cur].pos)}
+function advanceTurn(){
+  if(!P||over)return;
+  const alive=P.filter(x=>!x.out);
+  if(alive.length<=1){over=1;log(`🏆 ${alive[0]?alive[0].n:''} 승리!`);return render()}
+  const p=P[cur];
+  if(extraRoll){extraRoll=0;st=0;log(`🎲 ${p.n} 더블! 한 번 더 굴려요`);return turn()}
+  do{cur=(cur+1)%P.length}while(P[cur].out);
+  st=0;turn();
+}
 function done(){
   st=3;const p=P[cur];if(tp){clearTrade();log('⏰ 차례가 끝나 거래 제안이 취소됐어요')}
   if(p.m<0){p.out=1;own.forEach((o,j)=>{if(o===cur){own[j]=-1;bl[j]=0}});log(`💥 ${p.n} 파산!`)}
   render();
-  setTimeout(()=>{
-    const alive=P.filter(x=>!x.out);
-    if(alive.length<=1){over=1;log(`🏆 ${alive[0]?alive[0].n:''} 승리!`);return render()}
-    if(extraRoll){extraRoll=0;st=0;log(`🎲 ${p.n} 더블! 한 번 더 굴려요`);return turn()}
-    do{cur=(cur+1)%P.length}while(P[cur].out);
-    st=0;turn();
-  },900);
+  clearTimeout(turnTimer);doneAt=Date.now();
+  turnTimer=setTimeout(advanceTurn,900);
 }
+setInterval(()=>{
+  if(!P||over||(NET.on&&!NET.host))return;
+  if(st===3&&doneAt&&Date.now()-doneAt>2500){clearTimeout(turnTimer);advanceTurn()}
+},1000);
 function tgh(){hp=hp?0:1;render()}
 function helpHtml(){
   return `<div class="hp"><div class="hpc"><h2>❓ 칸 설명</h2>
@@ -430,6 +438,7 @@ async function net(host){
      }else if(f==='xf')O.xf(tp);
      else O[f](...x);
    });
+   NET.channel.on('broadcast',{event:'ping'},()=>{if(NET.host&&P)push()});
    NET.channel.on('broadcast',{event:'quit'},({payload})=>{
      if(!NET.host||!P)return;
      const k=NET.ids.indexOf(payload&&payload.id);
@@ -444,7 +453,7 @@ async function net(host){
          push();
        }else{
          wait();
-         NET.iv=setInterval(()=>NET.channel?.send({type:'broadcast',event:'ping',payload:{}}),15000);
+         NET.iv=setInterval(()=>NET.channel?.send({type:'broadcast',event:'ping',payload:{}}),3000);
        }
      }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
        out('방 서버 연결에 실패했어. URL/key와 Supabase Realtime 설정을 확인해 줘.');
